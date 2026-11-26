@@ -1,13 +1,69 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-void main() {
-  //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-  // to see how IntelliJ IDEA suggests fixing it.
-  IO.println(String.format("Hello and welcome!"));
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Arrays;
+ //список сигнатур известных форматов файлов передается из след метода
+ private static final Map<String, byte[]> fileTypes = createFileTypes();
 
-  for (int i = 1; i <= 5; i++) {
-    //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-    // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-    IO.println("i = " + i);
-  }
-}
+ //создание списка форматов и их сигнатур
+ private static Map<String, byte[]> createFileTypes() {
+     Map<String, byte[]> types = new HashMap<>();
+     types.put("mp3", new byte[]{0x49, 0x44, 0x33});
+     types.put("png", new byte[]{(byte) 0x89, 0x50, 0x4E});
+     types.put("gif", new byte[]{0x47, 0x49, 0x46});
+     types.put("jpg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
+     return types;
+ }
+
+ void main() {
+     //проверяем несколько файлов
+     showResult("CUPSIZE.XD");
+     showResult("RobloxScreenShot.png");
+     showResult("gloomy.gif");
+     showResult("bunny.jpg");
+ }
+
+ //чтение первых 3 байт файла
+ private static byte[] readHeader(String filePath) {
+     try (FileInputStream input = new FileInputStream(filePath)) {
+         byte[] header = new byte[3];
+         int count = input.read(header);
+         //проверяем удалось ли прочитать все три байта
+         if (count < 3) {
+             return null;
+         }
+         return header;
+     }
+     catch (IOException e) {
+         System.out.println("не удалось прочитать файл: " + filePath);
+         return null;
+     }
+ }
+
+ //сравнение прочитанных байтов с сигнатурами
+ private static String compareHeaders(byte[] header) {
+     for (Map.Entry<String, byte[]> entry : fileTypes.entrySet()) {
+         byte[] signature = entry.getValue();
+         if (Arrays.equals(header, signature)) {
+             return entry.getKey();
+         }
+     }
+        return "неизвестно";
+ }
+
+ //определение формата файла
+ public static String detectFileType(String filePath) {
+     byte[] header = readHeader(filePath);
+     //если файл не удалось прочитать возвращаем неизвестный тип
+     if (header == null) {
+         return "неизвестный тип";
+     }
+     return compareHeaders(header);
+ }
+
+ //вывод названия файла и найденный формат
+ private static void showResult(String filePath) {
+     String fileType = detectFileType(filePath);
+     System.out.println("тип файла " + filePath + ": " + fileType);
+ }
